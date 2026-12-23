@@ -377,6 +377,7 @@ ebnm_workhorse <- function(x,
   }
 
   check_args(x, s, g_init, fix_g, output, mode)
+  x <- handle_observations(x)
   s <- handle_standard_errors(x, s)
 
   # Convenience function:
@@ -729,6 +730,8 @@ ebnm_workhorse <- function(x,
 }
 
 check_args <- function(x, s, g_init, fix_g, output, mode) {
+  check_obs_and_se_dims(x, s)
+
   if (!(length(s) %in% c(1, length(x)))) {
     stop("Argument 's' must have either length 1 or the same length as ",
          "argument 'x'.")
@@ -760,7 +763,39 @@ check_args <- function(x, s, g_init, fix_g, output, mode) {
   }
 }
 
+check_obs_and_se_dims <- function(x, s) {
+  if (!is.null(dim(x))
+      && (length(dim(x)) > 2 || (length(dim(x)) == 2 && sum(dim(x) != 1) > 1))) {
+    stop("Argument 'x' must be a vector.")
+  }
+
+  if (!is.null(dim(s))
+      && (length(dim(s)) > 2 || (length(dim(s)) == 2 && sum(dim(s) != 1) > 1))) {
+    stop("Argument 's' must be a scalar or a vector.")
+  }
+}
+
+handle_observations <- function(x) {
+  if (is.matrix(x)) {
+    obs_names <- if (ncol(x) == 1) rownames(x) else colnames(x)
+    x <- as.vector(x)
+    if (!is.null(obs_names)) {
+      names(x) <- obs_names
+    }
+  } else if (!is.null(dim(x))) {
+    obs_names <- names(x)
+    x <- as.vector(x)
+    if (!is.null(obs_names)) {
+      names(x) <- obs_names
+    }
+  }
+
+  return(x)
+}
+
 handle_standard_errors <- function(x, s) {
+  s <- as.vector(s)
+
   # Remove this check when handling of zero SEs has been implemented for
   #   point-Laplace and normal-mixture priors and issue #84 in ashr has been
   #   fixed.

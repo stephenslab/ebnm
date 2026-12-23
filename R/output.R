@@ -72,11 +72,19 @@ data_in_output <- function(output) {
   return(data_arg_str() %in% output)
 }
 
+safe_row_names <- function(x) {
+  rn <- names(x)
+  if (is.null(rn) || anyNA(rn) || anyDuplicated(rn)) {
+    return(NULL)
+  }
+  return(rn)
+}
+
 add_data_to_retlist <- function(retlist, x, s) {
   df <- list()
-  df[[obs_ret_str()]] <- x
-  df[[se_ret_str()]] <- rep(s, length.out = length(x))
-  df <- data.frame(df)
+  df[[obs_ret_str()]] <- as.vector(x)
+  df[[se_ret_str()]] <- rep(as.vector(s), length.out = length(x))
+  df <- data.frame(df, row.names = safe_row_names(x))
 
   retlist[[data_ret_str()]] <- df
   return(retlist)
@@ -89,18 +97,18 @@ add_posterior_to_retlist <- function(retlist, posterior, output, x) {
 
   df <- list()
   if (pm_arg_str() %in% output) {
-    df[[pm_ret_str()]] <- posterior$mean
+    df[[pm_ret_str()]] <- as.vector(posterior$mean)
   }
   if (psd_arg_str() %in% output) {
-    df[[psd_ret_str()]] <- posterior$sd
+    df[[psd_ret_str()]] <- as.vector(posterior$sd)
   }
   if (pm2_arg_str() %in% output) {
-    df[[pm2_ret_str()]] <- posterior$mean2
+    df[[pm2_ret_str()]] <- as.vector(posterior$mean2)
   }
   if (lfsr_arg_str() %in% output) {
-    df[[lfsr_ret_str()]] <- posterior$lfsr
+    df[[lfsr_ret_str()]] <- as.vector(posterior$lfsr)
   }
-  df <- data.frame(df, row.names = names(x))
+  df <- data.frame(df, row.names = safe_row_names(x))
 
   retlist[[df_ret_str()]] <- df
   return(retlist)
