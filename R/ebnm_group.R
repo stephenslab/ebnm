@@ -86,6 +86,9 @@ ebnm_group <- function(x,
                        fix_g = FALSE,
                        output = ebnm_output_default(),
                        ...) {
+  check_obs_and_se_dims(x, s)
+  x <- handle_observations(x)
+  s <- as.vector(s)
   check_args_group(x, group, prior_family, mode, scale, g_init)
 
   args_list <- sapply(unique(group), function(grp) {
@@ -128,7 +131,10 @@ ebnm_group <- function(x,
     fields <- names(ebnm_res[[1]][[df_ret_str()]])
 
     # Initialize empty data frame.
-    posterior <- data.frame(sapply(fields, function(field) rep(0, length(x))))
+    posterior <- data.frame(
+      sapply(fields, function(field) rep(0, length(x))),
+      row.names = safe_row_names(x)
+    )
 
     # Loop over groups and fields.
     for (grp in unique(group)) {
